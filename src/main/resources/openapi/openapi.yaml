@@ -1,0 +1,234 @@
+openapi: 3.0.3
+
+info:
+  title: Gestion Activos API
+  version: 1.0.0
+  description: API para gestión de activos y vulnerabilidades
+
+servers:
+  - url: http://localhost:8080/api/v1
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Activos
+  - name: Vulnerabilidades
+
+paths:
+  /activos:
+    get:
+      tags: [Activos]
+      summary: Listar activos
+      responses:
+        "200":
+          description: Lista de activos
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/ActivoResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+    post:
+      tags: [Activos]
+      summary: Crear activo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivoRequest"
+      responses:
+        "201":
+          description: Activo creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivoResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /activos/{id}:
+    get:
+      tags: [Activos]
+      summary: Obtener activo por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "200":
+          description: Activo encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivoResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    delete:
+      tags: [Activos]
+      summary: Eliminar activo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        "204":
+          description: Eliminado correctamente
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /vulnerabilidades:
+    get:
+      tags: [Vulnerabilidades]
+      summary: Listar vulnerabilidades
+      responses:
+        "200":
+          description: Lista de vulnerabilidades
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1000
+                items:
+                  $ref: "#/components/schemas/VulnerabilidadResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+    post:
+      tags: [Vulnerabilidades]
+      summary: Crear vulnerabilidad
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VulnerabilidadRequest"
+      responses:
+        "201":
+          description: Vulnerabilidad creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VulnerabilidadResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Criticidad:
+      type: string
+      enum: [ALTA, MEDIA, BAJA]
+
+    Severidad:
+      type: string
+      enum: [CRITICA, ALTA, MEDIA, BAJA]
+
+    ActivoRequest:
+      type: object
+      additionalProperties: false
+      required: [nombre, criticidad]
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          pattern: "^[A-Za-z0-9 _-]+$"
+        criticidad:
+          $ref: "#/components/schemas/Criticidad"
+
+    ActivoResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        nombre:
+          type: string
+          pattern: "^[A-Za-z0-9 _-]+$"
+        criticidad:
+          $ref: "#/components/schemas/Criticidad"
+
+    VulnerabilidadRequest:
+      type: object
+      additionalProperties: false
+      required: [descripcion, severidad, activoId]
+      properties:
+        descripcion:
+          type: string
+          minLength: 1
+        severidad:
+          $ref: "#/components/schemas/Severidad"
+        activoId:
+          type: integer
+          format: int64
+          minimum: 1
+
+    VulnerabilidadResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        descripcion:
+          type: string
+        severidad:
+          $ref: "#/components/schemas/Severidad"
+        activoId:
+          type: integer
+          format: int64
+          minimum: 1
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+
+  responses:
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    BadRequest:
+      description: Solicitud inválida
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
